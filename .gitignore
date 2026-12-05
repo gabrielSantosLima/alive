@@ -4,3 +4,9 @@ ui-shot.png
 fix_ui*.py
 bench.py
 *.log
+
+# Local-only files (harness)
+PLAN.md
+NOTES.md
+.env
+recording-ui.png

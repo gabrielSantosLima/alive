@@ -1,0 +1,83 @@
+{
+  "harness": {
+    "version": 2,
+    "commit": "85c863ea874a61af1b6d8cc9a3fc3be5239d8eea"
+  },
+  "project": {
+    "name": "Alive",
+    "slug": "alive",
+    "description": "Alive is a high-performance Windows screen recorder for capturing the full display or a single app window, with zero-copy NVENC encoding, up to 4K at 144 fps and 200 Mbps, tray controls and global hotkeys.",
+    "type": "desktop",
+    "license": "MIT",
+    "owner": "gabrielSantosLima",
+    "repo": "gabrielSantosLima/alive"
+  },
+  "git": {
+    "commitAutonomy": "commit-and-push-when-asked",
+    "defaultBranch": "main"
+  },
+  "quality": {
+    "checks": [
+      "cargo check --locked --all-targets",
+      "cargo test --locked --all-targets"
+    ],
+    "ciDepth": "full",
+    "os": [
+      "windows-latest"
+    ]
+  },
+  "version": {
+    "source": "tags"
+  },
+  "release": {
+    "trigger": "workflow_dispatch",
+    "notesLanguage": "en",
+    "sections": [
+      "features",
+      "fixes",
+      "chores",
+      "other",
+      "known-issues"
+    ],
+    "attachArtifacts": true
+  },
+  "deploy": {
+    "target": "none",
+    "trigger": "manual",
+    "artifact": "target/release/alive.exe"
+  },
+  "skills": [
+    "commit-and-push",
+    "release-summary",
+    "release",
+    "update-harness",
+    "readme",
+    "add-skill"
+  ],
+  "skillsSource": {
+    "mode": "copy",
+    "path": ".agents"
+  },
+  "hygiene": {
+    "pullRequestTemplate": true,
+    "codeowners": true,
+    "codeownersOwner": "@gabrielSantosLima"
+  },
+  "ignore": [
+    "PLAN.md",
+    "NOTES.md",
+    ".env",
+    "target/",
+    "dist/",
+    "ui-shot.png",
+    "recording-ui.png",
+    "*.log"
+  ],
+  "build": {
+    "command": "cargo build --release --locked",
+    "artifacts": [
+      "target/release/alive.exe"
+    ],
+    "attachToRelease": true
+  }
+}

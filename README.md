@@ -196,19 +196,6 @@ Formatting and Clippy cleanup is pending; CI does not enforce them yet.
 - **UI** — egui/eframe, with tray support (`tray-icon`) and global hotkeys
   (`global-hotkey`).
 
-### Project layout
-
-```
-src/
-  main.rs      entry point, CLI, single instance
-  app.rs       UI, tray, hotkeys and state
-  capture.rs   WGC capture plus the zero-copy ddagrab path
-  ffmpeg.rs    discovery, NVENC/x264/x265 presets and encoder process
-  settings.rs  preferences and resolution calculation
-assets/        logo (PNG/ICO/SVG)
-installer/     installer and uninstaller
-```
-
 ## Releasing
 
 Releases are created through the **Release** GitHub Actions workflow

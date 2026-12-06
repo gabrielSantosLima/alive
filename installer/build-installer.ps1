@@ -17,6 +17,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Root = Split-Path -Parent $PSScriptRoot
 $LockPath = Join-Path $PSScriptRoot "ffmpeg.lock.json"
 $IssPath = Join-Path $PSScriptRoot "inno\alive.iss"

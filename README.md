@@ -53,16 +53,16 @@ and global hotkeys let you start or stop without leaving the app you are using.
 Download the latest installer from
 [Releases](https://github.com/gabrielSantosLima/alive/releases):
 
-- **`AliveSetup-vX.Y.Z.exe`** — recommended. Installs Alive and downloads a
+- **`AliveSetup-X.Y.Z.exe`** — recommended. Installs Alive and downloads a
   pinned FFmpeg build with SHA-256 verification.
-- **`AliveSetup-vX.Y.Z-offline.exe`** — fallback for offline machines; includes
+- **`AliveSetup-X.Y.Z-offline.exe`** — fallback for offline machines; includes
   FFmpeg in the installer.
 - **`SHA256SUMS.txt`** — checksums for both installers.
 
 Verify a download before running it:
 
 ```powershell
-Get-FileHash .\AliveSetup-v0.1.0.exe -Algorithm SHA256
+Get-FileHash .\AliveSetup-0.1.0.exe -Algorithm SHA256
 ```
 
 The installer defaults to a per-user installation in

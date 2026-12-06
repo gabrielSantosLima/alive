@@ -135,14 +135,14 @@ pub fn resolve_encoder(
             if encoder_works(ffmpeg, gpu.ffmpeg_name()) {
                 Ok(gpu)
             } else {
-                Err("O encoder NVENC não está disponível neste sistema. Selecione Automático ou CPU.".into())
+                Err("NVENC is not available on this system. Select Auto or CPU.".into())
             }
         }
         EncoderKind::Cpu => {
             if cpu_encoder_works(ffmpeg, cpu.ffmpeg_name()) {
                 Ok(cpu)
             } else {
-                Err("O encoder de CPU não está disponível neste build do FFmpeg.".into())
+                Err("The CPU encoder is not available in this FFmpeg build.".into())
             }
         }
         EncoderKind::Auto => {
@@ -151,7 +151,7 @@ pub fn resolve_encoder(
             } else if cpu_encoder_works(ffmpeg, cpu.ffmpeg_name()) {
                 Ok(cpu)
             } else {
-                Err("Nenhum encoder H.264/H.265 disponível no FFmpeg encontrado.".into())
+                Err("No H.264/H.265 encoder is available in the FFmpeg found.".into())
             }
         }
     }
@@ -336,11 +336,11 @@ impl EncoderWorker {
 
         let mut child = command
             .spawn()
-            .map_err(|e| format!("Não foi possível iniciar o FFmpeg: {e}"))?;
+            .map_err(|e| format!("Could not start FFmpeg: {e}"))?;
         let stdin = child
             .stdin
             .take()
-            .ok_or_else(|| "FFmpeg não abriu a entrada de vídeo.".to_string())?;
+            .ok_or_else(|| "FFmpeg did not open the video input.".to_string())?;
         let stderr = child.stderr.take();
 
         let log = Arc::new(Mutex::new(Vec::<String>::new()));
@@ -376,7 +376,7 @@ impl EncoderWorker {
         if let Some(join) = self.join.take() {
             match join.join() {
                 Ok(result) => result,
-                Err(_) => Err("A thread de codificação terminou inesperadamente.".into()),
+                Err(_) => Err("The encoding thread ended unexpectedly.".into()),
             }
         } else {
             Ok(())
@@ -433,7 +433,7 @@ fn encode_loop(
 
         if let Some(frame) = current.as_ref() {
             if let Err(error) = stdin.write_all(frame) {
-                write_error = Some(format!("Falha ao enviar quadro para o FFmpeg: {error}"));
+                write_error = Some(format!("Failed to send frame to FFmpeg: {error}"));
                 break;
             }
             frames_written.fetch_add(1, Ordering::Relaxed);
@@ -457,7 +457,7 @@ fn encode_loop(
 
     let status = match child.wait() {
         Ok(status) => status,
-        Err(error) => return Err(format!("Falha ao finalizar o FFmpeg: {error}")),
+        Err(error) => return Err(format!("Failed to finalize FFmpeg: {error}")),
     };
 
     if let Some(error) = write_error {
@@ -468,7 +468,7 @@ fn encode_loop(
         let tail = log.lock().map(|l| l.join("\n")).unwrap_or_default();
         let _ = fs::remove_file(&output);
         return Err(format!(
-            "O FFmpeg encerrou com erro ({}).\n{}",
+            "FFmpeg exited with an error ({}).\n{}",
             status.code().map(|c| c.to_string()).unwrap_or_else(|| "?".into()),
             tail.trim()
         ));

@@ -2,7 +2,7 @@
 name = "alive"
 version = "1.0.0"
 edition = "2024"
-description = "Alive — gravador de tela em alta qualidade para Windows"
+description = "Alive — high-performance screen recorder for Windows"
 authors = ["Gabriel Lima"]
 license = "MIT"
 

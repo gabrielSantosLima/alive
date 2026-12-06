@@ -1,5 +1,5 @@
 @echo off
-title Alive - Instalador
+title Alive - Installer
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1" %*
 echo.
 pause

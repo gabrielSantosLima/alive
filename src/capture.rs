@@ -67,13 +67,13 @@ pub enum Session {
 impl Session {
     pub fn start(options: RecordOptions) -> Result<Self, String> {
         let ffmpeg_path = ffmpeg::find_ffmpeg().ok_or_else(|| {
-            "FFmpeg não encontrado. Instale o FFmpeg ou reinstale o Alive para incluir o componente."
+            "FFmpeg was not found. Install FFmpeg or reinstall Alive to include the component."
                 .to_string()
         })?;
 
         if let Some(parent) = options.output.parent() {
             std::fs::create_dir_all(parent)
-                .map_err(|e| format!("Não foi possível criar a pasta de gravações: {e}"))?;
+                .map_err(|e| format!("Could not create the recordings folder: {e}"))?;
         }
 
         let encoder = ffmpeg::resolve_encoder(&ffmpeg_path, options.codec, options.encoder)?;
@@ -85,7 +85,7 @@ impl Session {
                 Err(error) => {
                     // The desktop duplication path is not available on every driver /
                     // configuration. Fall back to Windows Graphics Capture transparently.
-                    eprintln!("Alive: caminho direto indisponível ({error}); usando WGC.");
+                    eprintln!("Alive: direct path unavailable ({error}); using WGC.");
                     let _ = std::fs::remove_file(&options.output);
                 }
             }
@@ -193,10 +193,10 @@ impl DirectSession {
             encoder,
             ActiveEncoder::NvencH264 | ActiveEncoder::NvencHevc
         ) {
-            return Err("o caminho direto requer NVENC".into());
+            return Err("the direct path requires NVENC".into());
         }
         let Target::Monitor(monitor) = &options.target else {
-            return Err("caminho direto disponível apenas para telas".into());
+            return Err("direct path is only available for displays".into());
         };
 
         let output_index = monitor.index().unwrap_or(1).saturating_sub(1);
@@ -247,7 +247,7 @@ impl DirectSession {
 
         let mut child = command
             .spawn()
-            .map_err(|e| format!("Não foi possível iniciar o FFmpeg: {e}"))?;
+            .map_err(|e| format!("Could not start FFmpeg: {e}"))?;
         let stderr = child.stderr.take();
         let log = Arc::new(Mutex::new(Vec::<String>::new()));
         if let Some(stderr) = stderr {
@@ -268,7 +268,7 @@ impl DirectSession {
         if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
             let tail = log.lock().map(|l| l.join("\n")).unwrap_or_default();
             return Err(format!(
-                "FFmpeg encerrou durante a inicialização ({}): {}",
+                "FFmpeg exited during startup ({}): {}",
                 status.code().map(|c| c.to_string()).unwrap_or_else(|| "?".into()),
                 tail.trim()
             ));
@@ -301,12 +301,12 @@ impl DirectSession {
 
     fn stop(&mut self) -> Result<RecordResult, String> {
         if self.finished {
-            return Err("A gravação já foi finalizada.".into());
+            return Err("Recording is already finished.".into());
         }
         self.finished = true;
         let elapsed = self.elapsed();
         let Some(mut child) = self.child.take() else {
-            return Err("Processo de gravação indisponível.".into());
+            return Err("Recording process is unavailable.".into());
         };
 
         if let Some(mut stdin) = child.stdin.take() {
@@ -339,13 +339,13 @@ impl DirectSession {
             let tail = self.log.lock().map(|l| l.join("\n")).unwrap_or_default();
             let _ = std::fs::remove_file(&self.output);
             return Err(format!(
-                "O FFmpeg encerrou com erro ({}).\n{}",
+                "FFmpeg exited with an error ({}).\n{}",
                 status.code().map(|c| c.to_string()).unwrap_or_else(|| "?".into()),
                 tail.trim()
             ));
         }
         if size == 0 {
-            return Err("Nenhum dado foi gravado.".into());
+            return Err("No data was recorded.".into());
         }
 
         let duration = elapsed.as_secs_f64();
@@ -479,7 +479,7 @@ fn prepare_frame(
     let raw = buffer.as_raw_buffer();
 
     if width == 0 || height == 0 {
-        return Err("Quadro vazio recebido da captura.".into());
+        return Err("Empty frame received from capture.".into());
     }
 
     if width == out_w && height == out_h && row_pitch == row_bytes {
@@ -634,7 +634,7 @@ impl WgcSession {
                 let mut worker = worker;
                 let _ = worker.stop();
                 let _ = std::fs::remove_file(&options.output);
-                return Err(format!("Falha ao iniciar a captura: {error}"));
+                return Err(format!("Failed to start capture: {error}"));
             }
         };
 
@@ -661,7 +661,7 @@ impl WgcSession {
 
     fn stop(&mut self) -> Result<RecordResult, String> {
         if self.finished {
-            return Err("A gravação já foi finalizada.".into());
+            return Err("Recording is already finished.".into());
         }
         self.finished = true;
         self.stop.store(true, Ordering::SeqCst);
@@ -692,13 +692,13 @@ impl WgcSession {
             let detail = handler_error.unwrap_or(error);
             if size == 0 {
                 let _ = std::fs::remove_file(&self.output);
-                return Err(format!("A captura foi interrompida: {detail}"));
+                return Err(format!("Capture was interrupted: {detail}"));
             }
         }
 
         if frames == 0 || size == 0 {
             let _ = std::fs::remove_file(&self.output);
-            return Err("Nenhum quadro foi gravado.".into());
+            return Err("No frames were recorded.".into());
         }
 
         Ok(RecordResult {

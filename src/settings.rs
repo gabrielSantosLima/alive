@@ -24,7 +24,7 @@ impl ResolutionOpt {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Native => "Nativa",
+            Self::Native => "Native",
             Self::P2160 => "4K",
             Self::P1440 => "1440p",
             Self::P1080 => "1080p",
@@ -82,7 +82,7 @@ impl EncoderKind {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Auto => "Automático",
+            Self::Auto => "Auto",
             Self::Gpu => "GPU (NVENC)",
             Self::Cpu => "CPU (x264)",
         }

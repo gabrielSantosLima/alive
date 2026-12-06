@@ -27,7 +27,7 @@ const INPUT: Color32 = Color32::from_rgb(36, 36, 47);
 const HOVER: Color32 = Color32::from_rgb(40, 40, 51);
 const BORDER: Color32 = Color32::from_rgb(43, 43, 55);
 const TEXT: Color32 = Color32::from_rgb(241, 241, 246);
-const MUTED: Color32 = Color32::from_rgb(160, 160, 176);
+const MUTED: Color32 = Color32::from_rgb(178, 178, 194);
 const ACCENT: Color32 = Color32::from_rgb(255, 71, 87);
 const ACCENT_HOVER: Color32 = Color32::from_rgb(255, 96, 110);
 const GREEN: Color32 = Color32::from_rgb(61, 220, 151);
@@ -173,7 +173,7 @@ pub fn run() -> eframe::Result {
     let logo = load_logo();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Alive — Gravador de tela")
+            .with_title("Alive — Screen Recorder")
             .with_app_id("alive.recorder")
             .with_inner_size([1020.0, 1000.0])
             .with_min_inner_size([920.0, 700.0])
@@ -350,10 +350,10 @@ impl AliveApp {
 
     fn setup_tray(&mut self, ctx: &egui::Context) {
         let menu = Menu::new();
-        let open_item = MenuItem::new("Abrir Alive", true, None);
-        let toggle_item = MenuItem::new("Iniciar gravação", true, None);
-        let folder_item = MenuItem::new("Abrir pasta de gravações", true, None);
-        let quit_item = MenuItem::new("Sair", true, None);
+        let open_item = MenuItem::new("Open Alive", true, None);
+        let toggle_item = MenuItem::new("Start recording", true, None);
+        let folder_item = MenuItem::new("Open recordings folder", true, None);
+        let quit_item = MenuItem::new("Quit", true, None);
         let sep1 = PredefinedMenuItem::separator();
         let sep2 = PredefinedMenuItem::separator();
 
@@ -368,13 +368,13 @@ impl AliveApp {
 
         let icon = match TrayIconBuilder::new()
             .with_menu(Box::new(menu))
-            .with_tooltip("Alive — Gravador de tela")
+            .with_tooltip("Alive — Screen Recorder")
             .with_icon(tray_icon_bytes(false).unwrap())
             .build()
         {
             Ok(icon) => icon,
             Err(error) => {
-                self.error = Some(format!("Não foi possível criar o ícone da bandeja: {error}"));
+                self.error = Some(format!("Could not create the tray icon: {error}"));
                 return;
             }
         };
@@ -421,7 +421,7 @@ impl AliveApp {
             icon,
             toggle_item,
             recording: false,
-            last_tooltip: "Alive — Gravador de tela".into(),
+            last_tooltip: "Alive — Screen Recorder".into(),
         });
     }
 
@@ -462,7 +462,7 @@ impl AliveApp {
             .position(|m| m.monitor.index().ok() == Some(wanted))
             .unwrap_or(0);
         self.selected_window = self.selected_window.min(self.windows.len().saturating_sub(1));
-        self.toast("Fontes atualizadas", "Lista de telas e janelas recarregada.", false, None);
+        self.toast("Sources refreshed", "Display and window list reloaded.", false, None);
         ctx.request_repaint();
     }
 
@@ -471,15 +471,15 @@ impl AliveApp {
             SourceKind::Monitor => {
                 let row = self
                     .monitor()
-                    .ok_or_else(|| "Nenhuma tela disponível para gravar.".to_string())?;
+                    .ok_or_else(|| "No display available to record.".to_string())?;
                 (Target::Monitor(row.monitor), row.width, row.height, row.label.clone())
             }
             SourceKind::Window => {
                 let row = self.window_row().ok_or_else(|| {
-                    "Nenhuma janela selecionada. Abra o app desejado e clique em atualizar.".to_string()
+                    "No window selected. Open the target app and click refresh.".to_string()
                 })?;
                 if !row.window.is_valid() {
-                    return Err("A janela selecionada foi fechada. Escolha outra.".into());
+                    return Err("The selected window was closed. Choose another one.".into());
                 }
                 (Target::Window(row.window), row.width, row.height, row.title.clone())
             }
@@ -508,10 +508,10 @@ impl AliveApp {
         }
         if self.ffmpeg_path.is_none() {
             self.error = Some(
-                "FFmpeg não encontrado. Instale com \"winget install Gyan.FFmpeg\" e reabra o Alive."
+                "FFmpeg was not found. Install it with \"winget install Gyan.FFmpeg\" and reopen Alive."
                     .into(),
             );
-            self.toast("FFmpeg ausente", "O componente de codificação não foi encontrado.", true, None);
+            self.toast("FFmpeg missing", "The encoding component was not found.", true, None);
             return;
         }
 
@@ -519,7 +519,7 @@ impl AliveApp {
             Ok(options) => options,
             Err(error) => {
                 self.error = Some(error.clone());
-                self.toast("Não foi possível gravar", &error, true, None);
+                self.toast("Could not start recording", &error, true, None);
                 return;
             }
         };
@@ -570,8 +570,8 @@ impl AliveApp {
                 self.cpu = CpuMeter::new();
                 self.set_tray_recording(true);
                 self.toast(
-                    "Gravando",
-                    "A janela foi para a bandeja. Ctrl+Shift+R encerra a gravação.",
+                    "Recording",
+                    "The window moved to the tray. Ctrl+Shift+R stops the recording.",
                     false,
                     None,
                 );
@@ -580,7 +580,7 @@ impl AliveApp {
                 self.phase = Phase::Idle;
                 self.session = None;
                 self.error = Some(error.clone());
-                self.toast("Falha ao iniciar", &error, true, None);
+                self.toast("Failed to start", &error, true, None);
                 self.show_window(ctx);
             }
         }
@@ -591,7 +591,7 @@ impl AliveApp {
         match self.phase {
             Phase::Countdown { .. } | Phase::Arming { .. } => {
                 self.phase = Phase::Idle;
-                self.toast("Cancelado", "A gravação não foi iniciada.", false, None);
+                self.toast("Cancelled", "Recording was not started.", false, None);
                 self.show_window(ctx);
                 ctx.request_repaint();
             }
@@ -614,7 +614,7 @@ impl AliveApp {
             Ok(result) => {
                 let detail = format!(
                     "{} · {:.1}s · {:.1} MB · {}x{} · {}",
-                    result.path.file_name().and_then(|n| n.to_str()).unwrap_or("gravação.mp4"),
+                    result.path.file_name().and_then(|n| n.to_str()).unwrap_or("recording.mp4"),
                     result.duration_secs,
                     result.size_bytes as f64 / 1_000_000.0,
                     result.width,
@@ -622,11 +622,11 @@ impl AliveApp {
                     result.encoder.label()
                 );
                 self.refresh_recent();
-                self.toast("Gravação salva", &detail, false, Some(result.path.clone()));
+                self.toast("Recording saved", &detail, false, Some(result.path.clone()));
                 if automatic {
                     self.toast(
-                        "Gravação encerrada",
-                        "A janela capturada foi fechada. O arquivo foi salvo.",
+                        "Recording ended",
+                        "The captured window was closed. The file was saved.",
                         false,
                         Some(result.path),
                     );
@@ -634,10 +634,10 @@ impl AliveApp {
             }
             Err(error) => {
                 self.error = Some(error.clone());
-                self.toast("Erro ao finalizar", &error, true, None);
+                self.toast("Error while finishing", &error, true, None);
             }
         }
-        ctx.send_viewport_cmd(ViewportCommand::Title("Alive — Gravador de tela".into()));
+        ctx.send_viewport_cmd(ViewportCommand::Title("Alive — Screen Recorder".into()));
         ctx.request_repaint();
     }
 
@@ -652,11 +652,11 @@ impl AliveApp {
     fn set_tray_recording(&mut self, recording: bool) {
         if let Some(tray) = &mut self.tray {
             tray.recording = recording;
-            tray.toggle_item.set_text(if recording { "Parar gravação" } else { "Iniciar gravação" });
+            tray.toggle_item.set_text(if recording { "Stop recording" } else { "Start recording" });
             if let Some(icon) = tray_icon_bytes(recording) {
                 let _ = tray.icon.set_icon(Some(icon));
             }
-            let tooltip = if recording { "Alive — gravando..." } else { "Alive — Gravador de tela" };
+            let tooltip = if recording { "Alive — recording..." } else { "Alive — Screen Recorder" };
             let _ = tray.icon.set_tooltip(Some(tooltip));
             tray.last_tooltip = tooltip.into();
         }
@@ -789,9 +789,9 @@ impl AliveApp {
             {
                 let secs = session.elapsed().as_secs();
                 let stamp = format_duration(secs as f64);
-                let title = format!("Alive — Gravando {stamp}");
+                let title = format!("Alive — Recording {stamp}");
                 ctx.send_viewport_cmd(ViewportCommand::Title(title));
-                self.update_tray_tooltip(format!("Alive — gravando {stamp}"));
+                self.update_tray_tooltip(format!("Alive — recording {stamp}"));
                 self.last_title_update = now;
             }
             ctx.request_repaint_after(Duration::from_millis(120));
@@ -824,7 +824,7 @@ impl AliveApp {
                 self.hide_to_tray(ctx);
             } else if self.session.is_some() || self.phase_is_pending() {
                 ctx.send_viewport_cmd(ViewportCommand::CancelClose);
-                self.error = Some("Finalize a gravação antes de fechar o Alive.".into());
+                self.error = Some("Stop the recording before closing Alive.".into());
                 self.show_window(ctx);
             }
         }
@@ -887,6 +887,10 @@ impl AliveApp {
                                 self.draw_main(ui);
                             });
                         if matches!(self.phase, Phase::Idle) {
+                            let remaining = ui.available_height();
+                            if remaining > 76.0 {
+                                ui.add_space(remaining - 76.0);
+                            }
                             self.draw_record_bar(ui);
                         }
                     });
@@ -925,10 +929,10 @@ impl AliveApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 let (label, color) = match self.phase {
-                    Phase::Idle => ("Pronto para gravar", GREEN),
-                    Phase::Countdown { .. } => ("Contagem regressiva", ACCENT),
-                    Phase::Arming { .. } => ("Iniciando...", ACCENT),
-                    Phase::Recording { .. } => ("Gravando", ACCENT),
+                    Phase::Idle => ("Ready to record", GREEN),
+                    Phase::Countdown { .. } => ("Countdown", ACCENT),
+                    Phase::Arming { .. } => ("Starting...", ACCENT),
+                    Phase::Recording { .. } => ("Recording", ACCENT),
                 };
                 let (rect, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
                 ui.painter().circle_filled(rect.center(), 4.0, color);
@@ -937,47 +941,61 @@ impl AliveApp {
             ui.add_space(6.0);
             let (w, h) = self.output_size();
             let source = match self.settings.source_kind {
-                SourceKind::Monitor => self.monitor().map(|m| m.label.clone()).unwrap_or_default(),
-                SourceKind::Window => self.window_row().map(|w| w.title.clone()).unwrap_or_default(),
+                SourceKind::Monitor => self
+                    .monitor()
+                    .map(|m| {
+                        format!(
+                            "Display {} · {} Hz",
+                            m.monitor.index().unwrap_or(1),
+                            m.monitor.refresh_rate().unwrap_or(0)
+                        )
+                    })
+                    .unwrap_or_default(),
+                SourceKind::Window => self
+                    .window_row()
+                    .map(|w| ellipsize(&w.title, 27))
+                    .unwrap_or_default(),
             };
-            ui.label(RichText::new(source).size(11.0).color(MUTED));
+            ui.add(
+                egui::Label::new(RichText::new(source).size(11.0).color(MUTED)).truncate(),
+            );
             ui.label(
-                RichText::new(format!("Saída {w}×{h} · {} fps", self.settings.fps))
+                RichText::new(format!("Output {w}×{h} · {} fps", self.settings.fps))
                     .size(11.0)
                     .color(MUTED),
             );
         });
 
         ui.add_space(22.0);
-        section_label(ui, "ATALHOS GLOBAIS");
+        section_label(ui, "GLOBAL HOTKEYS");
         ui.add_space(8.0);
-        hotkey_row(ui, "Iniciar / parar", "Ctrl", "Shift", "R");
+        hotkey_row(ui, "Start / stop", "Ctrl", "Shift", "R");
         ui.add_space(7.0);
-        hotkey_row(ui, "Mostrar / ocultar", "Ctrl", "Shift", "A");
+        hotkey_row(ui, "Show / hide", "Ctrl", "Shift", "A");
 
         ui.add_space(22.0);
-        section_label(ui, "DESTINO");
+        section_label(ui, "OUTPUT");
         ui.add_space(8.0);
         let dir = self.settings.output_dir.clone();
         ui.label(RichText::new(ellipsize(&dir, 30)).size(11.0).color(MUTED));
         ui.add_space(8.0);
-        if small_button(ui, "Abrir pasta").clicked() {
+        if small_button(ui, "Open folder").clicked() {
             let path = PathBuf::from(&self.settings.output_dir);
             let _ = std::fs::create_dir_all(&path);
             open_path(&path);
         }
 
         ui.add_space(24.0);
-        section_label(ui, "RECENTES");
+        section_label(ui, "RECENT");
         ui.add_space(6.0);
         if self.recent.is_empty() {
-            ui.label(RichText::new("Nenhuma gravação ainda").size(11.0).color(MUTED));
+            ui.label(RichText::new("No recordings yet").size(11.0).color(MUTED));
         } else {
             for path in self.recent.clone() {
                 let name = path
                     .file_name()
                     .and_then(|n| n.to_str())
-                    .unwrap_or("gravação.mp4");
+                    .unwrap_or("recording.mp4");
                 let label = name.strip_prefix("Alive_").unwrap_or(name);
                 let response = ui.add(
                     egui::Label::new(
@@ -993,33 +1011,33 @@ impl AliveApp {
         }
 
         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-            ui.label(RichText::new("v1.0 · feito para Windows").size(10.5).color(MUTED));
+            ui.label(RichText::new("v1.0 · built for Windows").size(10.5).color(MUTED));
             ui.add_space(6.0);
             match &self.ffmpeg_path {
                 Some(_) => {
                     ui.horizontal(|ui| {
                         let (rect, _) = ui.allocate_exact_size(vec2(8.0, 8.0), Sense::hover());
                         ui.painter().circle_filled(rect.center(), 3.0, GREEN);
-                        ui.label(RichText::new("FFmpeg pronto").size(11.0).color(MUTED));
+                        ui.label(RichText::new("FFmpeg ready").size(11.0).color(MUTED));
                     });
                 }
                 None => {
-                    ui.label(RichText::new("FFmpeg não encontrado").size(11.0).color(ACCENT));
-                    if small_button(ui, "Como instalar").clicked() {
+                    ui.label(RichText::new("FFmpeg not found").size(11.0).color(ACCENT));
+                    if small_button(ui, "How to install").clicked() {
                         open_url("https://www.gyan.dev/ffmpeg/builds/");
                     }
                 }
             }
             ui.add_space(12.0);
             ui.label(
-                RichText::new("Dica: Ctrl+Shift+R grava sem abrir a janela.")
-                    .size(10.0)
+                RichText::new("Tip: Ctrl+Shift+R starts recording without opening the window.")
+                    .size(10.5)
                     .color(MUTED),
             );
             ui.add_space(4.0);
             ui.label(
-                RichText::new("Ctrl+Shift+A mostra a janela de volta.")
-                    .size(10.0)
+                RichText::new("Ctrl+Shift+A brings the window back.")
+                    .size(10.5)
                     .color(MUTED),
             );
         });
@@ -1030,10 +1048,10 @@ impl AliveApp {
             ui.vertical(|ui| {
                 ui.label(
                     RichText::new(match self.phase {
-                        Phase::Idle => "Nova gravação",
-                        Phase::Countdown { .. } => "Tudo pronto?",
-                        Phase::Arming { .. } => "Iniciando captura",
-                        Phase::Recording { .. } => "Gravando agora",
+                        Phase::Idle => "New recording",
+                        Phase::Countdown { .. } => "Ready?",
+                        Phase::Arming { .. } => "Starting capture",
+                        Phase::Recording { .. } => "Recording agora",
                     })
                     .size(27.0)
                     .color(TEXT)
@@ -1042,10 +1060,10 @@ impl AliveApp {
                 ui.add_space(4.0);
                 ui.label(
                     RichText::new(match self.phase {
-                        Phase::Idle => "Capture a tela inteira ou apenas o app que importa.",
-                        Phase::Countdown { .. } => "A gravação começa em instantes.",
-                        Phase::Arming { .. } => "Preparando o encoder de vídeo.",
-                        Phase::Recording { .. } => "Você pode continuar trabalhando normalmente.",
+                        Phase::Idle => "Capture the full screen or just the app that matters.",
+                        Phase::Countdown { .. } => "Recording starts in a moment.",
+                        Phase::Arming { .. } => "Preparing the video encoder.",
+                        Phase::Recording { .. } => "You can keep working normally.",
                     })
                     .size(12.5)
                     .color(MUTED),
@@ -1053,7 +1071,7 @@ impl AliveApp {
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if matches!(self.phase, Phase::Idle) {
-                    if small_button(ui, "Atualizar fontes").clicked() {
+                    if small_button(ui, "Refresh sources").clicked() {
                         self.enumerate_targets(ui.ctx());
                     }
                 }
@@ -1073,7 +1091,7 @@ impl AliveApp {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(error).size(12.0).color(Color32::from_rgb(255, 175, 185)));
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui.small_button("fechar").clicked() {
+                            if ui.small_button("close").clicked() {
                                 dismiss = true;
                             }
                         });
@@ -1098,18 +1116,18 @@ impl AliveApp {
 
         Frame::new().fill(CARD).stroke(Stroke::new(1.0, BORDER)).corner_radius(14u8).inner_margin(14).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            card_title(ui, "Fonte", "O que será gravado");
+            card_title(ui, "Source", "What will be recorded");
             ui.add_space(12.0);
             segmented_source(ui, &mut self.settings.source_kind, &mut changed);
             ui.add_space(14.0);
 
             if self.settings.source_kind == SourceKind::Monitor {
-                field_label(ui, "TELA");
+                field_label(ui, "DISPLAY");
                 ui.add_space(4.0);
                 let selected = self
                     .monitor()
                     .map(|m| m.label.clone())
-                    .unwrap_or_else(|| "Nenhuma tela encontrada".into());
+                    .unwrap_or_else(|| "No display found".into());
                 egui::ComboBox::from_id_salt("monitor-select")
                     .width(ui.available_width())
                     .selected_text(RichText::new(selected).size(13.0))
@@ -1129,11 +1147,11 @@ impl AliveApp {
                     });
             } else {
                 ui.horizontal(|ui| {
-                    field_label(ui, "JANELA DO APP");
+                    field_label(ui, "APP WINDOW");
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui
                             .add(
-                                egui::Button::new(RichText::new("Atualizar").size(11.0))
+                                egui::Button::new(RichText::new("Refresh").size(11.0))
                                     .fill(Color32::TRANSPARENT)
                                     .stroke(Stroke::new(1.0, BORDER))
                                     .corner_radius(7u8),
@@ -1148,8 +1166,9 @@ impl AliveApp {
                 let selected = self
                     .window_row()
                     .map(|w| format!("{} — {}", w.process, w.title))
-                    .unwrap_or_else(|| "Nenhuma janela encontrada".into());
-                egui::ComboBox::from_id_salt("window-select")
+                    .unwrap_or_else(|| "No window found".into());
+                let selected_hover = selected.clone();
+                let response = egui::ComboBox::from_id_salt("window-select")
                     .width(ui.available_width())
                     .selected_text(RichText::new(ellipsize(&selected, 62)).size(13.0))
                     .show_ui(ui, |ui| {
@@ -1170,6 +1189,7 @@ impl AliveApp {
                             }
                         });
                     });
+                response.response.on_hover_text(selected_hover);
             }
 
             ui.add_space(10.0);
@@ -1177,7 +1197,7 @@ impl AliveApp {
             let (ow, oh) = self.output_size();
             ui.label(
                 RichText::new(format!(
-                    "Origem {}×{}  →  saída {}×{}",
+                    "Source {}×{}  →  output {}×{}",
                     sw, sh, ow, oh
                 ))
                 .size(11.0)
@@ -1189,10 +1209,10 @@ impl AliveApp {
 
         Frame::new().fill(CARD).stroke(Stroke::new(1.0, BORDER)).corner_radius(14u8).inner_margin(14).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            card_title(ui, "Qualidade", "Controle fino de imagem e desempenho");
+            card_title(ui, "Quality", "Fine control over image and performance");
             ui.add_space(12.0);
             ui.columns(2, |columns| {
-                field_label(&mut columns[0], "RESOLUÇÃO");
+                field_label(&mut columns[0], "RESOLUTION");
                 columns[0].add_space(4.0);
                 egui::ComboBox::from_id_salt("resolution")
                     .width(columns[0].available_width())
@@ -1263,7 +1283,7 @@ impl AliveApp {
             });
             ui.add_space(8.0);
             ui.columns(2, |columns| {
-                field_label(&mut columns[0], "CÓDIGO");
+                field_label(&mut columns[0], "CODEC");
                 columns[0].add_space(4.0);
                 egui::ComboBox::from_id_salt("codec")
                     .width(columns[0].available_width())
@@ -1306,7 +1326,7 @@ impl AliveApp {
             ui.add_space(10.0);
             ui.label(
                 RichText::new(
-                    "Automático usa NVENC (GPU) e cai para x264/x265 se necessário. A gravação é sempre em taxa de quadros constante.",
+                    "Auto uses NVENC (GPU) and falls back to x264/x265 when needed. Recording always uses a constant frame rate.",
                 )
                 .size(11.0)
                 .color(MUTED),
@@ -1317,7 +1337,7 @@ impl AliveApp {
 
         Frame::new().fill(CARD).stroke(Stroke::new(1.0, BORDER)).corner_radius(14u8).inner_margin(14).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            card_title(ui, "Opções", "Pequenos detalhes que fazem diferença");
+            card_title(ui, "Options", "Small details that matter");
             ui.add_space(4.0);
             let mut cursor = self.settings.capture_cursor;
             ui.horizontal(|ui| {
@@ -1328,15 +1348,15 @@ impl AliveApp {
                     self.settings.capture_cursor = cursor;
                     changed = true;
                 }
-                ui.add_space(14.0);
+                ui.add_space(12.0);
                 ui.checkbox(
                     &mut self.settings.minimize_to_tray,
-                    RichText::new("Bandeja").size(12.0),
+                    RichText::new("Tray").size(12.0),
                 );
                 ui.add_space(14.0);
                 ui.checkbox(
                     &mut self.settings.hide_on_record,
-                    RichText::new("Ocultar ao gravar").size(12.0),
+                    RichText::new("Hide on record").size(12.0),
                 );
 
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -1357,7 +1377,7 @@ impl AliveApp {
                         }
                     }
                     ui.add_space(6.0);
-                    ui.label(RichText::new("Contagem").size(11.0).color(MUTED));
+                    ui.label(RichText::new("Countdown").size(11.0).color(MUTED));
                 });
             });
         });
@@ -1370,7 +1390,7 @@ impl AliveApp {
     fn draw_record_bar(&mut self, ui: &mut egui::Ui) {
         ui.add_space(10.0);
         let can_record = self.ffmpeg_path.is_some();
-        if record_button(ui, "Iniciar gravação", "Ctrl  Shift  R", can_record).clicked() && can_record {
+        if record_button(ui, "Start recording", "Ctrl  Shift  R", can_record).clicked() && can_record {
             self.request_start(ui.ctx());
         }
         ui.add_space(8.0);
@@ -1389,7 +1409,7 @@ impl AliveApp {
                 ui.add_space(28.0);
                 ui.label(RichText::new(format!("{remaining:.0}")).size(96.0).color(ACCENT).strong());
                 ui.add_space(6.0);
-                ui.label(RichText::new("A gravação começa em instantes").size(15.0).color(TEXT));
+                ui.label(RichText::new("Recording starts in a moment").size(15.0).color(TEXT));
                 ui.add_space(6.0);
                 ui.label(
                     RichText::new(format!(
@@ -1428,9 +1448,9 @@ impl AliveApp {
                 ui.add_space(50.0);
                 ui.spinner();
                 ui.add_space(16.0);
-                ui.label(RichText::new("Iniciando o encoder…").size(15.0).color(TEXT));
+                ui.label(RichText::new("Starting the encoder…").size(15.0).color(TEXT));
                 ui.add_space(6.0);
-                ui.label(RichText::new("Isso leva menos de um segundo.").size(11.5).color(MUTED));
+                ui.label(RichText::new("This takes less than a second.").size(11.5).color(MUTED));
                 ui.add_space(50.0);
             });
         });
@@ -1459,7 +1479,7 @@ impl AliveApp {
                 ui.painter().circle_filled(rect.center(), radius + 5.0, ACCENT.gamma_multiply(0.18));
                 ui.painter().circle_filled(rect.center(), radius, ACCENT);
                 ui.add_space(4.0);
-                ui.label(RichText::new("GRAVANDO").size(11.0).color(ACCENT).extra_letter_spacing(1.6));
+                ui.label(RichText::new("RECORDING").size(11.0).color(ACCENT).extra_letter_spacing(1.6));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.label(RichText::new(encoder).size(10.5).color(MUTED));
                 });
@@ -1481,11 +1501,11 @@ impl AliveApp {
 
             ui.add_space(18.0);
             ui.columns(4, |columns| {
-                stat_block(&mut columns[0], "FPS GRAVADO", &format!("{:.0}", self.fps_written));
-                stat_block(&mut columns[1], "FPS CAPTURA", &format!("{:.0}", self.fps_captured));
+                stat_block(&mut columns[0], "FPS WRITTEN", &format!("{:.0}", self.fps_written));
+                stat_block(&mut columns[1], "CAPTURE FPS", &format!("{:.0}", self.fps_captured));
                 stat_block(
                     &mut columns[2],
-                    "TAMANHO",
+                    "SIZE",
                     &format!("{:.1} MB", self.file_size as f64 / 1_000_000.0),
                 );
                 stat_block(&mut columns[3], "CPU", &format!("{:.0}%", self.cpu.percent));
@@ -1496,7 +1516,7 @@ impl AliveApp {
                 let (w, h) = self.output_size();
                 ui.label(
                     RichText::new(format!(
-                        "{w}×{h} · {} Mbps · {} quadros descartados",
+                        "{w}×{h} · {} Mbps · {} dropped frames",
                         self.settings.bitrate_mbps, stats_dropped
                     ))
                     .size(10.5)
@@ -1505,13 +1525,13 @@ impl AliveApp {
             });
 
             ui.add_space(18.0);
-            if stop_button(ui, "Parar gravação", "Ctrl  Shift  R").clicked() {
+            if stop_button(ui, "Stop recording", "Ctrl  Shift  R").clicked() {
                 self.finish_recording(ui.ctx(), false);
             }
             ui.add_space(12.0);
             ui.vertical_centered(|ui| {
                 ui.label(
-                    RichText::new("A janela pode ficar na bandeja — a captura continua normalmente.")
+                    RichText::new("The window can stay in the tray — capture keeps running.")
                         .size(10.5)
                         .color(MUTED),
                 );
@@ -1557,7 +1577,7 @@ impl AliveApp {
                             if toast.path.is_some() {
                                 if ui
                                     .add(
-                                        egui::Button::new(RichText::new("Abrir arquivo").size(10.5))
+                                        egui::Button::new(RichText::new("Open file").size(10.5))
                                             .fill(INPUT)
                                             .corner_radius(7u8),
                                     )
@@ -1567,7 +1587,7 @@ impl AliveApp {
                                 }
                                 if ui
                                     .add(
-                                        egui::Button::new(RichText::new("Mostrar na pasta").size(10.5))
+                                        egui::Button::new(RichText::new("Show in folder").size(10.5))
                                             .fill(Color32::TRANSPARENT)
                                             .corner_radius(7u8),
                                     )
@@ -1581,7 +1601,7 @@ impl AliveApp {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 if ui
                                     .add(
-                                        egui::Button::new(RichText::new("Fechar").size(10.5))
+                                        egui::Button::new(RichText::new("Close").size(10.5))
                                             .fill(Color32::TRANSPARENT)
                                             .corner_radius(7u8),
                                     )
@@ -1727,7 +1747,7 @@ fn enumerate_monitors() -> Vec<MonitorRow> {
             let name = monitor.name().unwrap_or_default();
             let is_primary = primary.is_some_and(|p| p.as_raw_hmonitor() == monitor.as_raw_hmonitor());
             let _ = is_primary;
-            let label = format!("Tela {} · {}×{} · {} Hz", index + 1, width, height, hz);
+            let label = format!("Display {} · {}×{} · {} Hz", index + 1, width, height, hz);
             let _ = name;
             MonitorRow { monitor, label, width, height }
         })
@@ -1778,11 +1798,11 @@ fn card_title(ui: &mut egui::Ui, title: &str, subtitle: &str) {
 }
 
 fn section_label(ui: &mut egui::Ui, text: &str) {
-    ui.label(RichText::new(text).size(10.0).color(MUTED).extra_letter_spacing(1.2));
+    ui.label(RichText::new(text).size(10.5).color(MUTED).extra_letter_spacing(1.1));
 }
 
 fn field_label(ui: &mut egui::Ui, text: &str) {
-    ui.label(RichText::new(text).size(10.0).color(MUTED).extra_letter_spacing(0.9));
+    ui.label(RichText::new(text).size(10.5).color(MUTED).extra_letter_spacing(0.8));
 }
 
 fn segmented_source(ui: &mut egui::Ui, value: &mut SourceKind, changed: &mut bool) {
@@ -1791,7 +1811,7 @@ fn segmented_source(ui: &mut egui::Ui, value: &mut SourceKind, changed: &mut boo
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
     ui.painter().rect_filled(rect, CornerRadius::same(10), INPUT);
 
-    let options = [(SourceKind::Monitor, "Tela inteira"), (SourceKind::Window, "Janela do app")];
+    let options = [(SourceKind::Monitor, "Full screen"), (SourceKind::Window, "App window")];
     let seg_w = rect.width() / options.len() as f32;
     for (index, (kind, label)) in options.iter().enumerate() {
         let seg = Rect::from_min_size(
@@ -1805,7 +1825,8 @@ fn segmented_source(ui: &mut egui::Ui, value: &mut SourceKind, changed: &mut boo
             *changed = true;
         }
         if *value == *kind {
-            ui.painter().rect_filled(seg, CornerRadius::same(8), Color32::from_rgb(52, 52, 67));
+            ui.painter().rect_filled(seg, CornerRadius::same(8), Color32::from_rgb(62, 62, 82));
+            ui.painter().rect_stroke(seg, CornerRadius::same(8), Stroke::new(1.0, Color32::from_rgb(96, 96, 120)), egui::StrokeKind::Inside);
         } else if response.hovered() {
             ui.painter().rect_filled(seg, CornerRadius::same(8), Color32::from_rgb(38, 38, 49));
         }

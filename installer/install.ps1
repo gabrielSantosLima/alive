@@ -18,14 +18,14 @@ if (-not $Source) {
     $Source = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 if (-not $Source -or -not (Test-Path $Source)) {
-    throw "alive.exe nao encontrado. Compile com 'cargo build --release' ou passe -Source <pasta>."
+    throw "alive.exe not found. Build with 'cargo build --release' or pass -Source <folder>."
 }
 $SourceDir = Split-Path -Parent (Resolve-Path $Source)
 $AppExe = Join-Path $InstallDir $ExeName
 
 Write-Host ""
-Write-Host "  Alive 1.0 - instalador" -ForegroundColor Red
-Write-Host "  Gravador de tela em alta qualidade"
+Write-Host "  Alive 1.0 - installer" -ForegroundColor Red
+Write-Host "  High-performance screen recorder"
 Write-Host ""
 
 Get-Process -Name "alive" -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -49,7 +49,7 @@ if ($ffmpegSource) {
     Write-Host "  - FFmpeg: $ffmpegSource"
     Copy-Item $ffmpegSource (Join-Path $InstallDir "ffmpeg.exe") -Force
 } else {
-    Write-Warning "FFmpeg nao encontrado. Instale com: winget install Gyan.FFmpeg"
+    Write-Warning "FFmpeg not found. Install it with: winget install Gyan.FFmpeg"
 }
 
 $shell = New-Object -ComObject WScript.Shell
@@ -58,7 +58,7 @@ $shortcut = $shell.CreateShortcut((Join-Path $startMenu "Alive.lnk"))
 $shortcut.TargetPath = $AppExe
 $shortcut.WorkingDirectory = $InstallDir
 $shortcut.IconLocation = $AppExe + ",0"
-$shortcut.Description = "Alive - Gravador de tela"
+$shortcut.Description = "Alive - Screen Recorder"
 $shortcut.Save()
 
 if ($DesktopShortcut) {
@@ -67,7 +67,7 @@ if ($DesktopShortcut) {
     $shortcut.TargetPath = $AppExe
     $shortcut.WorkingDirectory = $InstallDir
     $shortcut.IconLocation = $AppExe + ",0"
-    $shortcut.Description = "Alive - Gravador de tela"
+    $shortcut.Description = "Alive - Screen Recorder"
     $shortcut.Save()
 }
 
@@ -82,14 +82,14 @@ Remove-Item "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Alive" -R
 Remove-Item "HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\alive.exe" -Recurse -Force
 $cmd = 'timeout /t 2 >nul & rmdir /s /q "' + $InstallDir + '"'
 Start-Process -WindowStyle Hidden -FilePath "cmd.exe" -ArgumentList "/c", $cmd
-Write-Host "Alive foi removido."
+Write-Host "Alive has been removed."
 '@
 Set-Content -Path (Join-Path $InstallDir "uninstall.ps1") -Value $uninstallScript -Encoding ASCII
 
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Alive"
 New-Item -Path $uninstallKey -Force | Out-Null
 $sizeKb = [int]((Get-ChildItem $InstallDir -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
-Set-ItemProperty $uninstallKey "DisplayName" "Alive - Gravador de tela"
+Set-ItemProperty $uninstallKey "DisplayName" "Alive - Screen Recorder"
 Set-ItemProperty $uninstallKey "DisplayVersion" $Version
 Set-ItemProperty $uninstallKey "Publisher" "Alive"
 Set-ItemProperty $uninstallKey "DisplayIcon" ($AppExe + ",0")
@@ -105,12 +105,12 @@ Set-Item -Path $appPath -Value $AppExe
 Set-ItemProperty $appPath "Path" $InstallDir
 
 Write-Host ""
-Write-Host "  Instalado em: $InstallDir" -ForegroundColor Green
-Write-Host "  Atalho no Menu Iniciar: Alive"
-Write-Host "  Desinstalar: Configuracoes > Aplicativos > Alive"
+Write-Host "  Installed at: $InstallDir" -ForegroundColor Green
+Write-Host "  Start Menu shortcut: Alive"
+Write-Host "  Uninstall: Settings > Apps > Alive"
 Write-Host ""
 
 if (-not $NoLaunch) {
     Start-Process -FilePath $AppExe -WorkingDirectory $InstallDir
-    Write-Host "  Alive iniciado. Procure o icone na bandeja do sistema." -ForegroundColor DarkGray
+    Write-Host "  Alive started. Look for the tray icon." -ForegroundColor DarkGray
 }

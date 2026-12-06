@@ -33,7 +33,7 @@ fn main() -> ExitCode {
         return match run_cli(&args) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
-                eprintln!("erro: {error}");
+                eprintln!("error: {error}");
                 ExitCode::FAILURE
             }
         };
@@ -42,14 +42,14 @@ fn main() -> ExitCode {
     let guard = match single_instance::SingleInstance::new("alive-screen-recorder") {
         Ok(guard) => guard,
         Err(error) => {
-            eprintln!("erro ao iniciar: {error}");
+            eprintln!("failed to start: {error}");
             return ExitCode::FAILURE;
         }
     };
 
     if !guard.is_single() {
         message_box(
-            "O Alive já está em execução.\n\nProcure o ícone na bandeja do sistema, perto do relógio.",
+            "Alive is already running.\n\nLook for the tray icon near the clock.",
             "Alive",
         );
         return ExitCode::SUCCESS;
@@ -57,7 +57,7 @@ fn main() -> ExitCode {
 
     if ffmpeg::find_ffmpeg().is_none() {
         message_box(
-            "O FFmpeg não foi encontrado.\n\nInstale com: winget install Gyan.FFmpeg\nou reinstale o Alive.",
+            "FFmpeg was not found.\n\nInstall it with: winget install Gyan.FFmpeg\nor reinstall Alive.",
             "Alive",
         );
     }
@@ -65,7 +65,7 @@ fn main() -> ExitCode {
     match app::run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            message_box(&format!("Não foi possível abrir o Alive:\n{error}"), "Alive");
+            message_box(&format!("Could not open Alive:\n{error}"), "Alive");
             ExitCode::FAILURE
         }
     }
@@ -73,20 +73,20 @@ fn main() -> ExitCode {
 
 fn print_help() {
     println!(
-        "Alive — gravador de tela\n\n\
-Uso:\n  alive                          abre a interface\n\
-  alive --list                   lista telas e janelas\n\
-  alive --record --monitor 1     grava a tela inteira\n\
-  alive --record --window Chrome grava uma janela\n\n\
-Opções de gravação:\n\
-  --duration 10       segundos (0 = até Ctrl+C)\n\
-  --fps 60            24, 30, 60, 120 ou 144\n\
+        "Alive — screen recorder\n\n\
+Usage:\n  alive                          open the interface\n\
+  alive --list                   list displays and windows\n\
+  alive --record --monitor 1     record the full screen\n\
+  alive --record --window Chrome record a window\n\n\
+Recording options:\n\
+  --duration 10       seconds (0 = until Ctrl+C)\n\
+  --fps 60            24, 30, 60, 120 or 144\n\
   --bitrate 40        Mbps\n\
   --resolution native | 4k | 1440 | 1080 | 720\n\
   --codec h264 | hevc\n\
   --encoder auto | gpu | cpu\n\
-  --cursor            inclui o cursor\n\
-  --out caminho.mp4   arquivo de saída"
+  --cursor            include the cursor\n\
+  --out path.mp4      output file"
     );
 }
 
@@ -126,7 +126,7 @@ fn run_cli(args: &[String]) -> Result<(), String> {
 
     let (target, width, height, label) = if let Some(name) = get("--window") {
         let window = Window::from_contains_name(&name)
-            .map_err(|_| format!("janela contendo \"{name}\" não encontrada"))?;
+            .map_err(|_| format!("no window containing \"{name}\" was found"))?;
         let rect = window.rect().map_err(|e| e.to_string())?;
         let width = (rect.right - rect.left).max(2) as u32;
         let height = (rect.bottom - rect.top).max(2) as u32;
@@ -148,8 +148,8 @@ fn run_cli(args: &[String]) -> Result<(), String> {
         .map(PathBuf::from)
         .unwrap_or_else(|| settings.output_path());
 
-    println!("Alive — gravando \"{label}\" ({width}x{height}, {fps} fps, {bitrate} Mbps)");
-    println!("Saída: {}", output.display());
+    println!("Alive — recording \"{label}\" ({width}x{height}, {fps} fps, {bitrate} Mbps)");
+    println!("Output: {}", output.display());
 
     let mut session = Session::start(RecordOptions {
         target,
@@ -172,7 +172,7 @@ fn run_cli(args: &[String]) -> Result<(), String> {
         if elapsed != last_report {
             last_report = elapsed;
             println!(
-                "  {}s  quadros: {}  fps captura: ~{}",
+                "  {}s  frames: {}  capture fps: ~{}",
                 elapsed,
                 session.stats().frames_written.load(std::sync::atomic::Ordering::Relaxed),
                 session.stats().frames_captured.load(std::sync::atomic::Ordering::Relaxed) / elapsed.max(1)
@@ -182,14 +182,14 @@ fn run_cli(args: &[String]) -> Result<(), String> {
             break;
         }
         if session.source_closed() {
-            println!("  janela fechada, finalizando...");
+            println!("  window closed, finishing...");
             break;
         }
     }
 
     let result = session.stop()?;
     println!(
-        "Pronto: {} ({:.1}s, {} quadros, {:.1} MB, {}x{}, {})",
+        "Done: {} ({:.1}s, {} frames, {:.1} MB, {}x{}, {})",
         result.path.display(),
         result.duration_secs,
         result.frames,
@@ -203,7 +203,7 @@ fn run_cli(args: &[String]) -> Result<(), String> {
 
 fn list_targets() {
     if let Ok(monitors) = Monitor::enumerate() {
-        println!("Telas:");
+        println!("Displays:");
         for (i, monitor) in monitors.iter().enumerate() {
             let w = monitor.width().unwrap_or(0);
             let h = monitor.height().unwrap_or(0);
@@ -213,7 +213,7 @@ fn list_targets() {
         }
     }
     if let Ok(windows) = Window::enumerate() {
-        println!("\nJanelas:");
+        println!("\nWindows:");
         for window in windows {
             if !window.is_valid() {
                 continue;

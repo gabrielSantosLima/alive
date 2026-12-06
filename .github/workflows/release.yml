@@ -159,7 +159,7 @@ jobs:
           path: dist/artifact
 
       - name: Install Inno Setup
-        run: choco install innosetup --no-progress -y
+        run: choco install innosetup --version=6.7.1 --no-progress -y
 
       - name: Import signing certificate
         if: ${{ env.CERT_BASE64 != '' }}

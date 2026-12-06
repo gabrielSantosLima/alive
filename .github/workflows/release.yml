@@ -55,12 +55,12 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 20
 
@@ -134,3 +134,73 @@ jobs:
     with:
       tag: v${{ needs.release.outputs.version }}
 
+
+  package:
+    name: Package
+    needs: [release, build]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      CERT_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+      CERT_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: v${{ needs.release.outputs.version }}
+          fetch-depth: 0
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v5
+        with:
+          name: build-output
+          path: dist/artifact
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Import signing certificate
+        if: ${{ env.CERT_BASE64 != '' }}
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "alive.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_BASE64))
+          "SIGN_PFX=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "SIGN_PASSWORD=$env:CERT_PASSWORD" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Build installers
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path "dist/artifact" -Recurse -Filter "alive.exe" |
+            Select-Object -First 1
+          if (-not $exe) { throw "alive.exe not found in the build artifact." }
+          $params = @{
+            Version = "${{ needs.release.outputs.version }}"
+            AliveExe = $exe.FullName
+            Mode = "both"
+          }
+          if ($env:SIGN_PFX) {
+            $params.PfxPath = $env:SIGN_PFX
+            $params.PfxPassword = $env:SIGN_PASSWORD
+          }
+          ./installer/build-installer.ps1 @params
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: installers
+          path: |
+            dist/AliveSetup-*.exe
+            dist/SHA256SUMS.txt
+
+      - name: Attach installers to release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ needs.release.outputs.version }}
+        run: |
+          $files = @(Get-ChildItem dist/AliveSetup-*.exe | ForEach-Object { $_.FullName })
+          $files += (Resolve-Path dist/SHA256SUMS.txt).Path
+          gh release upload $env:TAG $files --clobber

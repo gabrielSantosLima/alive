@@ -1,0 +1,11 @@
+{
+  "version": "9.1",
+  "build": "essentials_build",
+  "provider": "GyanD/codexffmpeg",
+  "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+  "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+  "ffmpeg_exe_sha256": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+  "size_bytes": 119467219,
+  "license": "GPL-3.0",
+  "source": "https://www.gyan.dev/ffmpeg/builds/"
+}

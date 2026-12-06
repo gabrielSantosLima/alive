@@ -24,6 +24,11 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    if args.iter().any(|a| a == "--quit") {
+        request_quit();
+        return ExitCode::SUCCESS;
+    }
+
     if args.iter().any(|a| a == "--list") {
         list_targets();
         return ExitCode::SUCCESS;
@@ -67,6 +72,24 @@ fn main() -> ExitCode {
         Err(error) => {
             message_box(&format!("Could not open Alive:\n{error}"), "Alive");
             ExitCode::FAILURE
+        }
+    }
+}
+
+fn quit_event_name() -> Vec<u16> {
+    "Local\\AliveQuitEvent\0".encode_utf16().collect()
+}
+
+fn request_quit() {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{EVENT_MODIFY_STATE, OpenEventW, SetEvent};
+
+    let name = quit_event_name();
+    unsafe {
+        let handle = OpenEventW(EVENT_MODIFY_STATE, 0, name.as_ptr());
+        if !handle.is_null() {
+            let _ = SetEvent(handle);
+            let _ = CloseHandle(handle);
         }
     }
 }

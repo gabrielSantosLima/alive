@@ -42,28 +42,48 @@ and global hotkeys let you start or stop without leaving the app you are using.
 ## Requirements
 
 - Windows 10 1903+ or Windows 11.
-- FFmpeg 6+ available on `PATH`. The installer copies the first `ffmpeg.exe` it
-  finds, or you can place one next to the installer.
+- The official installer handles FFmpeg: the online installer downloads a pinned
+  build, and the offline installer includes it. Running from source requires
+  FFmpeg 6+ on `PATH` or next to `alive.exe`.
 - An up-to-date NVIDIA driver for NVENC. Without a GPU, Alive uses x264/x265.
 - Rust 1.95+ only when building from source.
 
 ## Getting started
 
-Build the release binary and install it:
+Download the latest installer from
+[Releases](https://github.com/gabrielSantosLima/alive/releases):
+
+- **`AliveSetup-vX.Y.Z.exe`** — recommended. Installs Alive and downloads a
+  pinned FFmpeg build with SHA-256 verification.
+- **`AliveSetup-vX.Y.Z-offline.exe`** — fallback for offline machines; includes
+  FFmpeg in the installer.
+- **`SHA256SUMS.txt`** — checksums for both installers.
+
+Verify a download before running it:
+
+```powershell
+Get-FileHash .\AliveSetup-v0.1.0.exe -Algorithm SHA256
+```
+
+The installer defaults to a per-user installation in
+`%LOCALAPPDATA%\Programs\Alive` (no UAC). The wizard also allows installing
+for all users. It creates Start Menu and optional desktop shortcuts, registers
+Alive in **Settings → Apps**, and launches the app.
+
+To remove it, use **Settings → Apps → Alive → Uninstall**. Settings and
+recordings are preserved.
+
+### Build the installers locally
 
 ```powershell
 cargo build --release
-powershell -ExecutionPolicy Bypass -File installer\install.ps1
+powershell -ExecutionPolicy Bypass -File installeruild-installer.ps1 -Version 0.1.0
 ```
 
-Or double-click `installer\AliveSetup.cmd`.
-
-The installer copies the app to `%LOCALAPPDATA%\Programs\Alive`, copies
-`ffmpeg.exe` when available, creates a Start Menu shortcut, registers Alive in
-**Settings → Apps**, and launches it.
-
-To remove it, use **Settings → Apps → Alive → Uninstall** or run
-`uninstall.ps1` from the installation directory.
+The script produces `dist/AliveSetup-0.1.0.exe`,
+`dist/AliveSetup-0.1.0-offline.exe`, and `dist/SHA256SUMS.txt`. It requires
+Inno Setup 6.7+ and downloads/validates the pinned FFmpeg build for the offline
+installer.
 
 ## Usage
 
@@ -208,6 +228,10 @@ gh workflow run release.yml -f bump=minor -f summary="Initial release"
 
 The first release is `v0.1.0`. Release notes are generated from Conventional
 Commits using `docs/RELEASE_TEMPLATE.md`.
+
+The release workflow also builds and attaches both installers and
+`SHA256SUMS.txt`. FFmpeg is distributed under GPL-3.0; see
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and `licenses/`.
 
 ## License
 

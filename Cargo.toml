@@ -1,6 +1,6 @@
 [package]
 name = "alive"
-version = "1.0.0"
+version = "0.1.0"
 edition = "2024"
 description = "Alive — high-performance screen recorder for Windows"
 authors = ["Gabriel Lima"]
@@ -24,7 +24,7 @@ serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 single-instance = "0.3"
 raw-window-handle = "0.6"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_Security"] }
 
 [build-dependencies]
 winres = "0.1"

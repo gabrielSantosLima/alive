@@ -10,3 +10,6 @@ PLAN.md
 NOTES.md
 .env
 recording-ui.png
+
+# Installer build cache
+installer/.cache/

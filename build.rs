@@ -10,8 +10,8 @@ fn main() {
     res.set("CompanyName", "Alive");
     res.set("LegalCopyright", "MIT");
     res.set("OriginalFilename", "alive.exe");
-    res.set("FileVersion", "1.0.0.0");
-    res.set("ProductVersion", "1.0.0.0");
+    res.set("FileVersion", "0.1.0.0");
+    res.set("ProductVersion", "0.1.0.0");
 
     if let Err(error) = res.compile() {
         println!("cargo:warning=could not embed the icon: {error}");

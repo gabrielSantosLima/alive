@@ -1,0 +1,17 @@
+FFmpeg 9.1 essentials build — corresponding source
+
+This distribution includes a binary build of FFmpeg prepared by Gyan Doshi
+(GyanD/codexffmpeg).
+
+Source code:
+  https://github.com/FFmpeg/FFmpeg
+  https://github.com/GyanD/codexffmpeg
+
+Build information and source distribution:
+  https://www.gyan.dev/ffmpeg/builds/
+
+License:
+  GNU General Public License version 3 (GPL-3.0)
+  See licenses/GPL-3.0.txt in this directory.
+
+The binary is provided under the GPL without warranty of any kind.

@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
@@ -166,6 +167,7 @@ pub struct AliveApp {
     last_title_update: Instant,
     last_save: Instant,
     ignore_minimized_until: Option<Instant>,
+    external_quit: Arc<AtomicBool>,
 }
 
 pub fn run() -> eframe::Result {
@@ -299,6 +301,7 @@ impl AliveApp {
             last_title_update: Instant::now(),
             last_save: Instant::now(),
             ignore_minimized_until: None,
+            external_quit: start_quit_listener(ctx.clone()),
             settings,
         };
 
@@ -1011,7 +1014,11 @@ impl AliveApp {
         }
 
         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-            ui.label(RichText::new("v1.0 · built for Windows").size(10.5).color(MUTED));
+            ui.label(
+                RichText::new(format!("v{} · built for Windows", env!("CARGO_PKG_VERSION")))
+                    .size(10.5)
+                    .color(MUTED),
+            );
             ui.add_space(6.0);
             match &self.ffmpeg_path {
                 Some(_) => {
@@ -1625,6 +1632,16 @@ impl AliveApp {
 
 impl eframe::App for AliveApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if self.external_quit.swap(false, Ordering::SeqCst) {
+            self.quitting = true;
+            if self.session.is_some() {
+                self.finish_recording(ctx, false);
+            }
+            self.phase = Phase::Idle;
+            self.settings.save();
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+            return;
+        }
         self.handle_events(ctx);
         self.tick(ctx);
         if self.toast.is_some() {
@@ -1658,6 +1675,30 @@ impl Drop for AliveApp {
             let _ = session.stop();
         }
     }
+}
+
+fn start_quit_listener(ctx: egui::Context) -> Arc<AtomicBool> {
+    let flag = Arc::new(AtomicBool::new(false));
+    let thread_flag = flag.clone();
+    std::thread::spawn(move || {
+        use windows_sys::Win32::System::Threading::{
+            CreateEventW, INFINITE, ResetEvent, WaitForSingleObject,
+        };
+        let name: Vec<u16> = "Local\\AliveQuitEvent\0".encode_utf16().collect();
+        unsafe {
+            let handle = CreateEventW(std::ptr::null(), 1, 0, name.as_ptr());
+            if handle.is_null() {
+                return;
+            }
+            loop {
+                WaitForSingleObject(handle, INFINITE);
+                let _ = ResetEvent(handle);
+                thread_flag.store(true, Ordering::SeqCst);
+                ctx.request_repaint();
+            }
+        }
+    });
+    flag
 }
 
 fn configure_style(ctx: &egui::Context) {

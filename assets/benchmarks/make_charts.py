@@ -57,16 +57,16 @@ def cpu_charts():
         capsize=6,
         alpha=0.7,
     )
-    ax.set_ylim(0, 1.15)
+    ax.set_ylim(0, 1.0)
     ax.set_ylabel("seconds of CPU time")
     ax.set_title("Encoder CPU time", color=TEXT, fontsize=15, pad=14, loc="left")
     for bar, value in zip(bars, values):
         ax.text(
             bar.get_x() + bar.get_width() / 2,
-            value + 0.10,
+            value / 2,
             f"{value:.2f} s",
             ha="center",
-            va="bottom",
+            va="center",
             color=TEXT,
             fontsize=12,
             fontweight="bold",
@@ -94,10 +94,10 @@ def cpu_charts():
     for bar, value in zip(bars, values):
         ax.text(
             bar.get_x() + bar.get_width() / 2,
-            value + 1.2,
+            value / 2,
             f"{value:.1f}%",
             ha="center",
-            va="bottom",
+            va="center",
             color=TEXT,
             fontsize=12,
             fontweight="bold",
@@ -132,10 +132,11 @@ def vmaf_chart():
 
     labels = ["OBS", "Alive"]
     values = [94.63, 94.51]
-    bars = ax.bar(labels, values, color=[OBS, ALIVE], width=0.34)
+    bars = ax.bar(labels, values, color=[OBS, ALIVE], width=0.5)
     ax.set_ylim(90, 100)
     ax.set_ylabel("VMAF")
     ax.set_xlim(-0.6, 1.6)
+    ax.set_title("Quality at 40 Mbps", color=TEXT, fontsize=15, pad=14, loc="left")
     for bar, value in zip(bars, values):
         ax.text(
             bar.get_x() + bar.get_width() / 2,
@@ -148,7 +149,7 @@ def vmaf_chart():
             fontweight="bold",
         )
     fig.suptitle(
-        "Full screen · 1440p · 60 fps · 40 Mbps",
+        "Full screen · 1440p · 60 fps · ~40 Mbps",
         color=TEXT,
         fontsize=19,
         fontweight="bold",

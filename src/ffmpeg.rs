@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use crate::audio::AudioInput;
 use crate::settings::{Codec, EncoderKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -167,7 +168,7 @@ pub fn encoder_args(
     let bufsize = bitrate * 2;
     let gop = fps.max(1) * 2;
 
-    let mut args: Vec<String> = vec!["-an".into(), "-c:v".into(), encoder.ffmpeg_name().into()];
+    let mut args: Vec<String> = vec!["-c:v".into(), encoder.ffmpeg_name().into()];
 
     match encoder {
         ActiveEncoder::NvencH264 | ActiveEncoder::NvencHevc => {
@@ -273,12 +274,39 @@ pub fn encoder_args(
     args
 }
 
+/// Input arguments that read the loopback PCM stream over the local socket.
+pub fn audio_input_args(audio: &AudioInput) -> Vec<String> {
+    vec![
+        "-f".into(),
+        audio.sample_format.to_string(),
+        "-ar".into(),
+        audio.sample_rate.to_string(),
+        "-ac".into(),
+        audio.channels.to_string(),
+        "-i".into(),
+        format!("tcp://127.0.0.1:{}", audio.port),
+    ]
+}
+
+/// Encodes the selected audio input into AAC.
+pub fn audio_encode_args(map: &str) -> Vec<String> {
+    vec![
+        "-map".into(),
+        map.to_string(),
+        "-c:a".into(),
+        "aac".into(),
+        "-b:a".into(),
+        "192k".into(),
+    ]
+}
+
 pub fn build_args(
     encoder: ActiveEncoder,
     width: u32,
     height: u32,
     fps: u32,
     bitrate_mbps: u32,
+    audio: Option<&AudioInput>,
     output: &Path,
 ) -> Vec<String> {
     let mut args: Vec<String> = vec![
@@ -294,12 +322,22 @@ pub fn build_args(
         format!("{width}x{height}"),
         "-framerate".into(),
         fps.to_string(),
+        "-use_wallclock_as_timestamps".into(),
+        "1".into(),
         "-i".into(),
         "pipe:0".into(),
     ];
 
+    if let Some(audio) = audio {
+        args.extend(audio_input_args(audio));
+    }
+
     args.extend(["-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"].map(str::to_string));
     args.extend(encoder_args(encoder, fps, bitrate_mbps));
+    if audio.is_some() {
+        args.extend(["-map", "0:v:0"].map(str::to_string));
+        args.extend(audio_encode_args("1:a:0"));
+    }
     if matches!(encoder, ActiveEncoder::NvencH264 | ActiveEncoder::NvencHevc) {
         args.extend(["-pix_fmt", "yuv420p"].map(str::to_string));
     }

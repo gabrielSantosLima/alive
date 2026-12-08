@@ -24,6 +24,8 @@ and global hotkeys let you start or stop without leaving the app you are using.
   Windows Graphics Capture.
 - **High-quality output** — 30/60/120/144 fps, native/4K/1440p/1080p/720p
   resolution, and 5–200 Mbps bitrate.
+- **System audio** — records what plays on the default playback device through
+  WASAPI loopback, with AAC audio in the MP4.
 - **H.264 or H.265/HEVC** — NVENC on the GPU, with automatic fallback to
   x264/x265 on the CPU.
 - **Zero-copy full-screen capture** — `ddagrab` feeds NVENC directly, avoiding a
@@ -108,6 +110,7 @@ Useful for automation and testing:
 alive --list
 alive --record --monitor 1 --duration 15 --fps 60 --bitrate 40 --resolution native --out test.mp4
 alive --record --window "Visual Studio Code" --fps 60 --bitrate 40 --resolution 1080 --cursor
+alive --record --monitor 1 --duration 15 --no-audio --out silent.mp4
 ```
 
 ## Configuration
@@ -121,6 +124,7 @@ alive --record --window "Visual Studio Code" --fps 60 --bitrate 40 --resolution 
 | Codec | H.264, H.265/HEVC |
 | Encoder | Auto, GPU (NVENC), CPU (x264/x265) |
 | Cursor | Capture or hide the mouse cursor |
+| System audio | Record the default playback device or keep the video silent |
 | Countdown | Off, 3 s, 5 s |
 | Tray | Keep running when minimized, hide the window while recording |
 
@@ -187,9 +191,10 @@ it records at 40 Mbps with preset p7, while the tested OBS profile was set to
 uses about half the CPU. The bitrate slider goes up to 200 Mbps for
 near-lossless files.
 
-**Where OBS is still better:** system/microphone audio, scenes with multiple
-sources, overlays, transitions, and live streaming. Alive is deliberately
-focused on screen and window recording.
+**Where OBS is still better:** microphone audio, scenes with multiple
+sources, overlays, transitions, and live streaming. Alive captures system audio
+through WASAPI loopback and is deliberately focused on screen and window
+recording.
 
 ## Development
 

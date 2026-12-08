@@ -113,6 +113,9 @@ fn default_countdown() -> u32 {
 fn default_true() -> bool {
     true
 }
+fn default_system_audio() -> bool {
+    true
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -126,6 +129,7 @@ pub struct Settings {
     pub codec: Codec,
     pub encoder: EncoderKind,
     pub capture_cursor: bool,
+    pub system_audio: bool,
     pub countdown: u32,
     pub minimize_to_tray: bool,
     pub hide_on_record: bool,
@@ -144,6 +148,7 @@ impl Default for Settings {
             codec: Codec::H264,
             encoder: EncoderKind::Auto,
             capture_cursor: default_true(),
+            system_audio: default_system_audio(),
             countdown: default_countdown(),
             minimize_to_tray: default_true(),
             hide_on_record: default_true(),

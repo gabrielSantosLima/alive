@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod audio;
 mod capture;
 mod ffmpeg;
 mod settings;
@@ -109,6 +110,7 @@ Recording options:\n\
   --codec h264 | hevc\n\
   --encoder auto | gpu | cpu\n\
   --cursor            include the cursor\n\
+  --no-audio          record video only\n\
   --out path.mp4      output file"
     );
 }
@@ -184,6 +186,7 @@ fn run_cli(args: &[String]) -> Result<(), String> {
         codec,
         encoder,
         capture_cursor: args.iter().any(|a| a == "--cursor"),
+        system_audio: !args.iter().any(|a| a == "--no-audio"),
         output: output.clone(),
     })?;
 

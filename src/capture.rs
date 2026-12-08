@@ -19,6 +19,7 @@ use windows_capture::settings::{
 };
 use windows_capture::window::Window;
 
+use crate::audio::{AudioInput, SystemAudio};
 use crate::ffmpeg::{self, ActiveEncoder, EncoderWorker};
 use crate::settings::{Codec, EncoderKind, ResolutionOpt};
 
@@ -46,6 +47,7 @@ pub struct RecordOptions {
     pub codec: Codec,
     pub encoder: EncoderKind,
     pub capture_cursor: bool,
+    pub system_audio: bool,
     pub output: PathBuf,
 }
 
@@ -79,9 +81,32 @@ impl Session {
         let encoder = ffmpeg::resolve_encoder(&ffmpeg_path, options.codec, options.encoder)?;
 
         let single_monitor = Monitor::enumerate().map(|m| m.len() <= 1).unwrap_or(false);
-        if single_monitor && matches!(options.target, Target::Monitor(_)) {
-            match DirectSession::start(&ffmpeg_path, encoder, &options) {
-                Ok(session) => return Ok(Self::Direct(session)),
+        let direct_candidate = single_monitor && matches!(options.target, Target::Monitor(_));
+
+        let mut audio_warning = None;
+        let audio = if options.system_audio {
+            match SystemAudio::start(!direct_candidate) {
+                Ok(audio) => Some(audio),
+                Err(error) => {
+                    eprintln!("Alive: system audio is unavailable ({error}); recording without it.");
+                    audio_warning = Some(error);
+                    None
+                }
+            }
+        } else {
+            None
+        };
+        let audio_input = audio.as_ref().map(|audio| audio.input().clone());
+
+        if direct_candidate {
+            match DirectSession::start(&ffmpeg_path, encoder, &options, audio_input.as_ref()) {
+                Ok(mut session) => {
+                    if let Some(audio) = audio {
+                        session.audio = Some(audio);
+                    }
+                    session.audio_warning = audio_warning;
+                    return Ok(Self::Direct(session));
+                }
                 Err(error) => {
                     // The desktop duplication path is not available on every driver /
                     // configuration. Fall back to Windows Graphics Capture transparently.
@@ -91,7 +116,8 @@ impl Session {
             }
         }
 
-        let session = WgcSession::start(&ffmpeg_path, encoder, options)?;
+        let mut session = WgcSession::start(&ffmpeg_path, encoder, options, audio)?;
+        session.audio_warning = audio_warning;
         Ok(Self::Wgc(session))
     }
 
@@ -120,6 +146,13 @@ impl Session {
         match self {
             Self::Direct(session) => session.encoder.label(),
             Self::Wgc(session) => session.encoder.label(),
+        }
+    }
+
+    pub fn audio_warning(&self) -> Option<&str> {
+        match self {
+            Self::Direct(session) => session.audio_warning.as_deref(),
+            Self::Wgc(session) => session.audio_warning.as_deref(),
         }
     }
 
@@ -179,6 +212,8 @@ pub struct DirectSession {
     stats: Arc<Stats>,
     child: Option<Child>,
     log: Arc<Mutex<Vec<String>>>,
+    audio: Option<SystemAudio>,
+    audio_warning: Option<String>,
     started: Instant,
     finished: bool,
 }
@@ -188,6 +223,7 @@ impl DirectSession {
         ffmpeg_path: &std::path::Path,
         encoder: ActiveEncoder,
         options: &RecordOptions,
+        audio: Option<&AudioInput>,
     ) -> Result<Self, String> {
         if !matches!(
             encoder,
@@ -221,13 +257,21 @@ impl DirectSession {
             "warning".into(),
             "-y".into(),
             "-nostats".into(),
+        ];
+        if let Some(audio) = audio {
+            args.extend(ffmpeg::audio_input_args(audio));
+        }
+        args.extend([
             "-init_hw_device".into(),
             "d3d11va=d3d".into(),
             "-filter_complex".into(),
             filter,
             "-map".into(),
             "[out]".into(),
-        ];
+        ]);
+        if audio.is_some() {
+            args.extend(ffmpeg::audio_encode_args("0:a:0"));
+        }
         args.extend(["-r", &options.fps.to_string()].map(str::to_string));
         args.extend(ffmpeg::encoder_args(encoder, options.fps, options.bitrate_mbps));
         args.extend(["-movflags", "+faststart"].map(str::to_string));
@@ -283,6 +327,8 @@ impl DirectSession {
             stats: Arc::new(Stats::default()),
             child: Some(child),
             log,
+            audio: None,
+            audio_warning: None,
             started: Instant::now(),
             finished: false,
         })
@@ -308,6 +354,10 @@ impl DirectSession {
         let Some(mut child) = self.child.take() else {
             return Err("Recording process is unavailable.".into());
         };
+
+        if let Some(mut audio) = self.audio.take() {
+            audio.stop()?;
+        }
 
         if let Some(mut stdin) = child.stdin.take() {
             let _ = stdin.write_all(b"q\n");
@@ -382,6 +432,7 @@ struct HandlerFlags {
     stats: Arc<Stats>,
     source_closed: Arc<AtomicBool>,
     capture_error: Arc<Mutex<Option<String>>>,
+    video_clock: Arc<Mutex<Option<Instant>>>,
 }
 
 struct Handler {
@@ -394,6 +445,7 @@ struct Handler {
     stats: Arc<Stats>,
     source_closed: Arc<AtomicBool>,
     capture_error: Arc<Mutex<Option<String>>>,
+    video_clock: Arc<Mutex<Option<Instant>>>,
     disconnected: bool,
 }
 
@@ -413,6 +465,7 @@ impl GraphicsCaptureApiHandler for Handler {
             stats: ctx.flags.stats,
             source_closed: ctx.flags.source_closed,
             capture_error: ctx.flags.capture_error,
+            video_clock: ctx.flags.video_clock,
             disconnected: false,
         })
     }
@@ -425,6 +478,13 @@ impl GraphicsCaptureApiHandler for Handler {
         if self.stop.load(Ordering::Relaxed) {
             capture_control.stop();
             return Ok(());
+        }
+
+        if self.stats.frames_captured.load(Ordering::Relaxed) == 0
+            && let Ok(mut clock) = self.video_clock.lock()
+            && clock.is_none()
+        {
+            *clock = Some(Instant::now());
         }
 
         self.stats.frames_captured.fetch_add(1, Ordering::Relaxed);
@@ -535,6 +595,7 @@ where
                 stats: flags.stats.clone(),
                 source_closed: flags.source_closed.clone(),
                 capture_error: flags.capture_error.clone(),
+                video_clock: flags.video_clock.clone(),
             },
         );
         Handler::start_free_threaded(settings)
@@ -569,6 +630,8 @@ pub struct WgcSession {
     capture_error: Arc<Mutex<Option<String>>>,
     control: Option<CaptureControl<Handler, HandlerError>>,
     worker: Option<EncoderWorker>,
+    audio: Option<SystemAudio>,
+    audio_warning: Option<String>,
     started: Instant,
     finished: bool,
 }
@@ -578,6 +641,7 @@ impl WgcSession {
         ffmpeg_path: &std::path::Path,
         encoder_kind: ActiveEncoder,
         options: RecordOptions,
+        audio: Option<SystemAudio>,
     ) -> Result<Self, String> {
         let (out_w, out_h) = crate::settings::output_size(
             options.width,
@@ -591,6 +655,7 @@ impl WgcSession {
             out_h,
             options.fps,
             options.bitrate_mbps,
+            audio.as_ref().map(|audio| audio.input()),
             &options.output,
         );
 
@@ -608,6 +673,10 @@ impl WgcSession {
         let stop = Arc::new(AtomicBool::new(false));
         let source_closed = Arc::new(AtomicBool::new(false));
         let capture_error = Arc::new(Mutex::new(None));
+        let video_clock = audio
+            .as_ref()
+            .map(|audio| audio.video_clock())
+            .unwrap_or_else(|| Arc::new(Mutex::new(None)));
 
         let flags = HandlerFlags {
             out_w,
@@ -617,6 +686,7 @@ impl WgcSession {
             stats: stats.clone(),
             source_closed: source_closed.clone(),
             capture_error: capture_error.clone(),
+            video_clock,
         };
 
         let control = match options.target {
@@ -650,6 +720,8 @@ impl WgcSession {
             capture_error,
             control: Some(control),
             worker: Some(worker),
+            audio,
+            audio_warning: None,
             started: Instant::now(),
             finished: false,
         })
@@ -671,6 +743,12 @@ impl WgcSession {
             && let Err(error) = control.stop()
         {
             capture_error_text = Some(error.to_string());
+        }
+
+        if let Some(mut audio) = self.audio.take()
+            && let Err(error) = audio.stop()
+        {
+            capture_error_text.get_or_insert(error);
         }
 
         let worker_result = if let Some(mut worker) = self.worker.take() {

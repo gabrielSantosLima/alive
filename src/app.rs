@@ -498,6 +498,7 @@ impl AliveApp {
             codec: self.settings.codec,
             encoder: self.settings.encoder,
             capture_cursor: self.settings.capture_cursor,
+            system_audio: self.settings.system_audio,
             output: self.settings.output_path(),
         })
     }
@@ -562,6 +563,7 @@ impl AliveApp {
         self.phase = Phase::Recording;
         match Session::start(options) {
             Ok(session) => {
+                let audio_warning = session.audio_warning().map(str::to_string);
                 self.session = Some(session);
                 self.error = None;
                 self.last_stats_at = Instant::now();
@@ -572,12 +574,21 @@ impl AliveApp {
                 self.file_size = 0;
                 self.cpu = CpuMeter::new();
                 self.set_tray_recording(true);
-                self.toast(
-                    "Recording",
-                    "The window moved to the tray. Ctrl+Shift+R stops the recording.",
-                    false,
-                    None,
-                );
+                if let Some(warning) = audio_warning {
+                    self.toast(
+                        "Recording without audio",
+                        &format!("System audio could not be captured: {warning}"),
+                        true,
+                        None,
+                    );
+                } else {
+                    self.toast(
+                        "Recording",
+                        "The window moved to the tray. Ctrl+Shift+R stops the recording.",
+                        false,
+                        None,
+                    );
+                }
             }
             Err(error) => {
                 self.phase = Phase::Idle;
@@ -1356,6 +1367,11 @@ impl AliveApp {
                     changed = true;
                 }
                 ui.add_space(12.0);
+                ui.checkbox(
+                    &mut self.settings.system_audio,
+                    RichText::new("System audio").size(12.0),
+                );
+                ui.add_space(14.0);
                 ui.checkbox(
                     &mut self.settings.minimize_to_tray,
                     RichText::new("Tray").size(12.0),

@@ -1026,7 +1026,7 @@ impl AliveApp {
 
         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
             ui.label(
-                RichText::new(format!("v{} · built for Windows", env!("CARGO_PKG_VERSION")))
+                RichText::new(format!("v{} · built for Windows", env!("ALIVE_VERSION")))
                     .size(10.5)
                     .color(MUTED),
             );
